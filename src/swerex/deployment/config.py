@@ -211,6 +211,49 @@ class DaytonaDeploymentConfig(BaseModel):
         return DaytonaDeployment.from_config(self)
 
 
+class TenkiDeploymentConfig(BaseModel):
+    """Configuration for Tenki Cloud deployment (https://tenki.cloud)."""
+
+    api_key: str = Field(
+        default="",
+        description="Tenki API key. If empty, the SDK reads TENKI_API_KEY / TENKI_AUTH_TOKEN from the environment.",
+    )
+    workspace_id: str | None = Field(
+        default=None,
+        description="Tenki workspace ID. If None, the first workspace on the account is used.",
+    )
+    project_id: str | None = Field(
+        default=None,
+        description="Tenki project ID. If None, the first project in the resolved workspace is used.",
+    )
+    port: int = Field(default=8880, description="Port the SWE-ReX server listens on inside the sandbox.")
+    image: str | None = Field(
+        default=None,
+        description="Sandbox image. If None, Tenki's default image (Ubuntu 24.04 + python3) is used.",
+    )
+    cpu_cores: int = Field(default=2, description="Number of CPU cores for the sandbox.")
+    memory_mb: int = Field(default=4096, description="Memory in MB for the sandbox.")
+    startup_timeout: float = Field(
+        default=180.0,
+        description="Seconds to wait for the runtime to come alive (includes installing swe-rex on first boot).",
+    )
+    runtime_timeout: float = Field(default=60.0, description="Default timeout for all runtime requests.")
+    deployment_timeout: float = Field(
+        default=3600.0,
+        description="Max sandbox lifetime in seconds. Cost-safety kill-switch passed to Tenki as max_duration.",
+    )
+
+    type: Literal["tenki"] = "tenki"
+    """Discriminator for (de)serialization/CLI. Do not change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    def get_deployment(self) -> AbstractDeployment:
+        from swerex.deployment.tenki import TenkiDeployment
+
+        return TenkiDeployment.from_config(self)
+
+
 DeploymentConfig = (
     LocalDeploymentConfig
     | DockerDeploymentConfig
@@ -219,6 +262,7 @@ DeploymentConfig = (
     | RemoteDeploymentConfig
     | DummyDeploymentConfig
     | DaytonaDeploymentConfig
+    | TenkiDeploymentConfig
 )
 """Union of all deployment configurations. Useful for type hints."""
 
